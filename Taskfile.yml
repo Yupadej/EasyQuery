@@ -1,0 +1,63 @@
+# Task runner (https://taskfile.dev). Same commands on Windows, macOS and Linux.
+# Every task runs through Docker, so the only host requirements are Docker and Task.
+# Pass extra arguments after "--", e.g. `task test -- -k health` or `task seed -- --scale 0.1`.
+
+version: "3"
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+    silent: true
+
+  dev:
+    desc: Start Postgres and the API with live reload (Ctrl+C to stop)
+    cmds:
+      - docker compose up --build {{.CLI_ARGS}}
+
+  down:
+    desc: Stop all containers (data is kept)
+    cmds:
+      - docker compose down
+
+  reset:
+    desc: Stop all containers and delete the demo database volume
+    prompt: This deletes the demo database volume. Continue?
+    cmds:
+      - docker compose down -v
+
+  seed:
+    desc: Recreate and fill the demo clothing-store database
+    cmds:
+      - docker compose run --rm backend python -m seed {{.CLI_ARGS}}
+
+  test:
+    desc: Run backend tests (unit + integration; integration needs `task seed` first)
+    cmds:
+      - docker compose run --rm backend pytest {{.CLI_ARGS}}
+
+  lint:
+    desc: Run ruff (lint + format check) and mypy
+    cmds:
+      - docker compose run --rm --no-deps backend sh -c "ruff check .. && ruff format --check .. && mypy app ../seed"
+
+  format:
+    desc: Auto-format and auto-fix lint issues
+    cmds:
+      - docker compose run --rm --no-deps backend sh -c "ruff format .. && ruff check --fix .."
+
+  evals:
+    desc: Run the NL to SQL accuracy suite (arrives in Phase 5)
+    cmds:
+      - echo "Evals arrive in Phase 5."
+
+  docs:
+    desc: Serve the documentation at http://localhost:8001
+    cmds:
+      - docker compose --profile docs up docs
+
+  logs:
+    desc: Follow API logs
+    cmds:
+      - docker compose logs -f backend

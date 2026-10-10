@@ -1,0 +1,6 @@
+# Devcontainer additions: mount the whole repo and run the API with reload as usual.
+services:
+  backend:
+    volumes:
+      # Relative to the first compose file (the repo root), so "." is the whole repo.
+      - .:/workspace:cached

@@ -1,0 +1,43 @@
+[project]
+name = "easyquery-backend"
+version = "0.1.0"
+description = "Easy Query API: natural language to SQL with read-only execution."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "httpx2>=2.13.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+# ".." puts the repo root on sys.path so the top-level `seed` package is importable.
+pythonpath = [".", ".."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: needs a running Postgres demo database (skipped when unreachable)",
+    "evals: NL to SQL accuracy suite (needs an LLM)",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = ".."
+explicit_package_bases = true

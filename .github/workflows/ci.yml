@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+
+jobs:
+  lint:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run ruff check ..
+      - run: uv run ruff format --check ..
+      - run: uv run mypy app ../seed
+
+  unit:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run pytest -m "not integration and not evals"
+
+  integration:
+    name: Integration tests (Postgres 16)
+    runs-on: ubuntu-latest
+    env:
+      DEMO_DB_PORT: "5433"
+      DEMO_DB_ADMIN_PASSWORD: ci-admin
+      DEMO_DB_READER_PASSWORD: ci-reader
+      SEED_SCALE: "0.2"
+      EASYQUERY_REQUIRE_DB: "1"
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: easyquery_admin
+          POSTGRES_PASSWORD: ci-admin
+          POSTGRES_DB: clothing_store
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U easyquery_admin -d clothing_store"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen --project backend
+      - name: Seed demo database
+        run: uv run --project backend python -m seed
+      - name: Integration tests
+        working-directory: backend
+        run: uv run pytest -m integration
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker build -f backend/Dockerfile -t easyquery-backend:ci .

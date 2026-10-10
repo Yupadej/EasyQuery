@@ -1,0 +1,63 @@
+# Easy Query local stack. Start with `task dev` (or `docker compose up --build`).
+# Values come from .env when present; every one has a default here.
+
+name: easyquery
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DEMO_DB_ADMIN_USER:-easyquery_admin}
+      POSTGRES_PASSWORD: ${DEMO_DB_ADMIN_PASSWORD:-change-me-admin}
+      POSTGRES_DB: ${DEMO_DB_NAME:-clothing_store}
+    ports:
+      - "${DEMO_DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the Compose network the database is "db" on its internal port.
+      DEMO_DB_HOST: db
+      DEMO_DB_PORT: "5432"
+      # Ollama runs on your machine, not in Docker.
+      OLLAMA_BASE_URL: ${OLLAMA_DOCKER_BASE_URL:-http://host.docker.internal:11434}
+      # File-change events do not cross from Windows/macOS into containers; poll instead.
+      WATCHFILES_FORCE_POLLING: "true"
+    command: >-
+      uvicorn app.main:app --host 0.0.0.0 --port 8000
+      --reload --reload-dir /workspace/backend/app
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/workspace/backend
+      - ./seed:/workspace/seed
+      - ./ruff.toml:/workspace/ruff.toml
+    extra_hosts:
+      # Docker Desktop provides this name already; Linux needs it mapped.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  docs:
+    image: squidfunk/mkdocs-material:9.7.1
+    profiles: ["docs"]
+    ports:
+      - "${DOCS_PORT:-8001}:8000"
+    volumes:
+      - ./:/docs
+
+volumes:
+  pgdata:

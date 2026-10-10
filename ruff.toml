@@ -1,0 +1,19 @@
+# Shared lint and format settings for backend/ and seed/.
+line-length = 100
+target-version = "py312"
+src = ["backend", "."]
+
+[lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "D", "ANN", "S", "PTH", "BLE"]
+ignore = [
+    "D100",  # module docstrings are optional; packages carry them
+    "D104",
+    "D203",
+    "D213",
+]
+
+[lint.per-file-ignores]
+"backend/tests/**" = ["S101", "S105", "S106", "D", "ANN"]
+
+[lint.pydocstyle]
+convention = "google"
