@@ -47,10 +47,21 @@ tasks:
     cmds:
       - docker compose run --rm --no-deps backend sh -c "ruff format .. && ruff check --fix .."
 
-  evals:
-    desc: Run the NL to SQL accuracy suite (arrives in Phase 5)
+  ask:
+    desc: 'Ask a question, e.g. task ask -- "How many orders were cancelled?" (needs task dev)'
     cmds:
-      - echo "Evals arrive in Phase 5."
+      # Each word is shell-quoted, so apostrophes and "?" in the question are safe.
+      - docker compose exec backend python -m app.cli ask {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}
+
+  index:
+    desc: Rebuild the retrieval index after changing the schema or examples (needs task dev)
+    cmds:
+      - docker compose exec backend python -m app.cli index
+
+  evals:
+    desc: Score NL to SQL accuracy with the configured LLM (needs task dev and task seed)
+    cmds:
+      - docker compose exec -e EASYQUERY_RUN_EVALS=1 backend pytest tests/evals -s -q {{.CLI_ARGS}}
 
   docs:
     desc: Serve the documentation at http://localhost:8001

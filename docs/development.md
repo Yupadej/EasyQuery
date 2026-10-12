@@ -8,17 +8,19 @@ EasyQuery/
 │   ├── app/
 │   │   ├── api/         FastAPI routers only
 │   │   ├── core/        settings, logging, errors
-│   │   ├── db/          connection registry
+│   │   ├── db/          connection registry, introspection
 │   │   ├── models/      Pydantic schemas
-│   │   ├── services/    business logic
+│   │   ├── services/    retrieval, LLM, safety, execution, pipeline
+│   │   ├── cli.py       `python -m app.cli ask ...`
 │   │   └── main.py      app factory
 │   ├── tests/
 │   │   ├── unit/        no database or LLM needed
 │   │   ├── integration/ need a seeded demo database
-│   │   └── evals/       NL to SQL accuracy (Phase 5)
+│   │   └── evals/       NL to SQL accuracy with the real LLM
 │   ├── Dockerfile
 │   ├── pyproject.toml
 │   └── uv.lock
+├── examples/            question and SQL pairs per connection
 ├── seed/                demo database schema, generator, loader
 ├── docs/                this site
 ├── .devcontainer/       VS Code / Codespaces setup
@@ -36,6 +38,9 @@ EasyQuery/
 | `task dev` | Start Postgres and the API with live reload. |
 | `task seed` | Recreate the demo database. |
 | `task test` | Run all backend tests. `task test -- -m "not integration"` for unit tests only. |
+| `task ask -- "..."` | Ask a question from the terminal. `--debug` prints the prompt. |
+| `task index` | Rebuild the retrieval index after changing the schema or examples. |
+| `task evals` | Score NL to SQL accuracy with the configured model. |
 | `task lint` | ruff lint, ruff format check, mypy (strict). |
 | `task format` | Auto-format and auto-fix. |
 | `task docs` | Serve these docs at <http://localhost:8001>. |
@@ -51,6 +56,7 @@ uv run --project backend python -m seed     # from the repo root
 cd backend
 uv sync
 uv run uvicorn app.main:app --reload        # http://localhost:8000
+uv run python -m app.cli ask "How many brands are there?"
 uv run pytest
 uv run ruff check .. && uv run mypy app ../seed
 ```
@@ -73,6 +79,13 @@ alongside. Ollama stays on your machine and is reached at `host.docker.internal`
 - **Every change updates tests, docs and `CHANGELOG.md` together.**
 - **Cross-platform:** use `pathlib`, no shell scripts in the workflow, LF line endings
   (enforced by `.gitattributes`), every setting in `.env` with a default.
+
+## Testing without a model
+
+Unit tests never call a real LLM: `tests/conftest.py` has a `ScriptedLLM` that replies
+with pre-written SQL, and a small SQLite "library" database that proves nothing depends
+on the demo schema. Integration tests run the pipeline against the seeded Postgres with
+the scripted model. Only `task evals` uses the real model.
 
 ## Adding a dependency
 

@@ -12,11 +12,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import health
+from app.api import connections, health, query
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db.registry import build_registry
+from app.services.query import RetrievalService
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.registry = build_registry(settings)
         app.state.http_client = httpx.AsyncClient()
+        app.state.retrieval = RetrievalService(settings, app.state.registry)
         logger.info("Easy Query %s started (%s)", __version__, settings.app_env)
         try:
             yield
@@ -60,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(query.router)
+    app.include_router(connections.router)
     return app
 
 

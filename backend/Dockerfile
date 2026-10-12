@@ -23,9 +23,14 @@ RUN uv sync --frozen
 
 COPY backend/ ./
 COPY seed/ /workspace/seed/
+COPY examples/ /workspace/examples/
 COPY ruff.toml /workspace/ruff.toml
 
-RUN useradd --create-home --uid 1000 app && chown -R app /workspace
+# data/ holds the downloaded embedding model and the Chroma index. Compose mounts a named
+# volume here; creating it now gives the volume the right owner on first use.
+RUN useradd --create-home --uid 1000 app \
+    && mkdir -p /workspace/data \
+    && chown -R app /workspace
 USER app
 
 EXPOSE 8000

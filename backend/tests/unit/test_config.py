@@ -38,3 +38,14 @@ def test_reader_url_escapes_and_hides_password() -> None:
 def test_invalid_row_limit_is_rejected() -> None:
     with pytest.raises(ValueError, match="query_row_limit"):
         Settings(_env_file=None, query_row_limit=0)  # type: ignore[call-arg]
+
+
+@pytest.mark.usefixtures("clean_env")
+def test_relative_paths_resolve_from_repo_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import REPO_ROOT
+
+    monkeypatch.setenv("DATA_DIR", "data")
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.data_dir == REPO_ROOT / "data"
+    assert settings.vector_store_dir == REPO_ROOT / "data" / "chroma"
+    assert settings.examples_dir == REPO_ROOT / "examples"

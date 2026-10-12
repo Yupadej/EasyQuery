@@ -43,7 +43,10 @@ services:
     volumes:
       - ./backend:/workspace/backend
       - ./seed:/workspace/seed
+      - ./examples:/workspace/examples
       - ./ruff.toml:/workspace/ruff.toml
+      # Embedding model download and retrieval index survive rebuilds.
+      - appdata:/workspace/data
     extra_hosts:
       # Docker Desktop provides this name already; Linux needs it mapped.
       - "host.docker.internal:host-gateway"
@@ -61,3 +64,4 @@ services:
 
 volumes:
   pgdata:
+  appdata:

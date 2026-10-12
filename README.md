@@ -4,8 +4,9 @@ Ask a database questions in plain English. Easy Query turns the question into SQ
 you the SQL, runs it, and shows you the result. Reads run immediately; anything that
 would change data is blocked until an admin approves it.
 
-> **Status:** Phase 1 of 6. The backend scaffold, Docker setup and demo database are in
-> place. Natural language to SQL arrives in Phase 2. See the [roadmap](docs/roadmap.md).
+> **Status:** Phase 2 of 6. Ask questions in plain English through the API or the command
+> line; reads run, writes are held for approval. The web UI arrives in Phase 4. See the
+> [roadmap](docs/roadmap.md).
 
 ## Highlights
 
@@ -13,6 +14,8 @@ would change data is blocked until an admin approves it.
   as a read-only database role with a timeout and a row limit.
 - **Free and local by default.** Uses a local [Ollama](https://ollama.com) model, so no API
   key is needed. Anthropic and OpenAI-compatible providers are optional.
+- **Retrieval for small models.** Only the relevant tables, exact column values and the
+  closest example queries go into the prompt, and failed queries get one automatic fix.
 - **Works with any database.** Ships with a realistic clothing-store demo in Postgres, but
   nothing is tied to it.
 - **Runs the same everywhere.** Windows, macOS and Linux, on x86 and ARM.
@@ -28,10 +31,13 @@ git clone <your-repo-url> EasyQuery
 cd EasyQuery
 task dev          # terminal 1: builds and starts Postgres + API
 task seed         # terminal 2: loads the demo clothing store
+task ask -- "How many Calvin Klein t-shirts were sold on November 28, 2025?"
 ```
 
-Then open <http://localhost:8000/api/health/ready>. Both `database:demo` and `llm` should
-say `ok`. The full walkthrough, including Windows commands and troubleshooting, is in
+You get the SQL the model wrote and the result (the correct answer is 12; small local
+models sometimes miss). <http://localhost:8000/docs> has the same as an API,
+and <http://localhost:8000/api/health/ready> checks that the database and model are
+reachable. The full walkthrough, including Windows commands and troubleshooting, is in
 [Getting started](docs/getting-started.md).
 
 ## Documentation
@@ -39,6 +45,7 @@ say `ok`. The full walkthrough, including Windows commands and troubleshooting, 
 | Page | Contents |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | Install, run, verify, troubleshoot |
+| [Asking questions](docs/asking-questions.md) | CLI, API, statuses, better answers, other LLMs |
 | [Configuration](docs/configuration.md) | Every environment variable and its default |
 | [Demo database](docs/demo-database.md) | Schema, data, example questions with answers |
 | [Architecture](docs/architecture.md) | Components, request flow, safety layers |
@@ -49,9 +56,9 @@ Browse them as a site with `task docs` (<http://localhost:8001>).
 
 ## Tech stack
 
-FastAPI, SQLAlchemy 2, Pydantic v2 and uv on Python 3.12; Postgres 16; Ollama;
-Docker Compose, Task and GitHub Actions; MkDocs Material. The React + Tailwind frontend
-arrives in Phase 4.
+FastAPI, SQLAlchemy 2, Pydantic v2 and uv on Python 3.12; sqlglot; fastembed and Chroma;
+Postgres 16; Ollama; Docker Compose, Task and GitHub Actions; MkDocs Material. The React +
+Tailwind frontend arrives in Phase 4.
 
 ## Contributing
 

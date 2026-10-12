@@ -8,6 +8,28 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Phase 2: natural language to SQL.
+  - `POST /api/query`: question in, SQL plus result out. Statuses `ok`, `needs_approval`
+    (writes are never run), `rejected` (unsafe SQL) and `error` (database error).
+  - Schema introspection for any SQLAlchemy database: tables, columns, keys, foreign
+    keys, comments, and distinct values of short text columns. Personal-looking columns
+    (email, phone, names, addresses, passwords) are never sampled.
+  - Retrieval: value matching ("t-shirts" -> `categories.name = 'T-Shirts'`), table
+    ranking with fastembed embeddings in Chroma plus keyword overlap, foreign-key join
+    path expansion, and the closest example pairs from `examples/<connection>.toml`.
+    Falls back to keyword-only retrieval when the embedding model is unavailable.
+  - LLM providers: Ollama (default), Anthropic (with prompt caching) and any
+    OpenAI-compatible endpoint, selected with `LLM_PROVIDER`.
+  - SQL safety with sqlglot: only a single read is `READ`; writes anywhere in the tree,
+    `SELECT INTO`, `FOR UPDATE`, multiple statements and dangerous functions are caught.
+    The executor re-checks before running, enforces `LIMIT` and rolls back every query.
+  - One automatic repair attempt when the database rejects a query or the SQL is unsafe.
+  - `GET /api/connections`, `GET /api/connections/{name}/schema`,
+    `POST /api/connections/{name}/reindex`.
+  - `task ask`, `task index` and `task evals` (accuracy suite against the real model).
+  - 12 example question and SQL pairs for the demo database, all checked by tests.
+  - Docs: new "Asking questions" page; configuration, architecture, getting started,
+    development and roadmap updated.
 - Phase 1: scaffold, portability and demo database.
   - FastAPI backend with an app factory, typed settings (every value in `.env` with a
     default), logging that redacts credentials, and a single JSON error format.

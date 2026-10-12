@@ -65,8 +65,3 @@ async def test_check_llm_unreachable(settings: Settings) -> None:
         status = await check_llm(settings, client)
     assert status.status == "error"
     assert "Is Ollama running?" in (status.detail or "")
-
-
-@pytest.fixture
-def anyio_backend() -> str:
-    return "asyncio"

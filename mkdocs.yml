@@ -45,6 +45,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - Asking questions: asking-questions.md
   - Configuration: configuration.md
   - Demo database: demo-database.md
   - Architecture: architecture.md

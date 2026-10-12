@@ -105,6 +105,18 @@ Open <http://localhost:8000/api/health/ready>. You should see:
 
 The interactive API docs are at <http://localhost:8000/docs>.
 
+## 7. Ask your first question
+
+```bash
+task ask -- "How many Calvin Klein t-shirts were sold on November 28, 2025?"
+```
+
+You get the SQL the model wrote and the result. The correct answer is 12; small local
+models sometimes get it wrong, and the SQL shows you why. The first question takes longer
+because it downloads the embedding model (about 70 MB) once. See
+[Asking questions](asking-questions.md) for the API, the response format and tips for
+better answers.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -115,6 +127,9 @@ The interactive API docs are at <http://localhost:8000/docs>.
 | Port 5433 or 8000 already in use | Set `DEMO_DB_PORT` or `API_PORT` in `.env`, then `task down` and `task dev`. |
 | Linux: `llm` unreachable from Docker | Ollama listens on 127.0.0.1 by default. Run it with `OLLAMA_HOST=0.0.0.0` so containers can reach it. |
 | PowerShell shows `>>` after a command | A quote was not closed. Press ++ctrl+c++ and retype the quotes as plain `"` characters. |
+| `task ask` says the service is not running | `task ask` uses the running stack; start `task dev` first. |
+| Answers are slow | Local models on CPU take seconds per question. A GPU, or a hosted model, is much faster. |
+| Wrong answers | See [Getting better answers](asking-questions.md#getting-better-answers). |
 
 ## Without Task
 
@@ -125,5 +140,6 @@ Task only wraps Docker Compose. These are the equivalents:
 | `task dev` | `docker compose up --build` |
 | `task seed` | `docker compose run --rm backend python -m seed` |
 | `task test` | `docker compose run --rm backend pytest` |
+| `task ask -- "..."` | `docker compose exec backend python -m app.cli ask "..."` |
 | `task down` | `docker compose down` |
 | `task docs` | `docker compose --profile docs up docs` |

@@ -48,10 +48,24 @@ async def check_database(name: str, engine: Engine) -> ComponentStatus:
     return await run_in_threadpool(_check_database_sync, name, engine)
 
 
+def _check_hosted_llm(settings: Settings) -> ComponentStatus:
+    """Hosted providers: check configuration only, without spending an API call."""
+    if settings.llm_provider == "anthropic":
+        configured = bool(settings.anthropic_api_key.get_secret_value())
+        label, missing = f"anthropic / {settings.anthropic_model}", "ANTHROPIC_API_KEY"
+    else:
+        configured = bool(settings.openai_compat_model)
+        label, missing = f"openai_compat / {settings.openai_compat_model}", "OPENAI_COMPAT_MODEL"
+    if configured:
+        return ComponentStatus(name="llm", status="ok", detail=f"{label} (configured)")
+    return ComponentStatus(name="llm", status="error", detail=f"{missing} is not set.")
+
+
 async def check_llm(settings: Settings, client: httpx.AsyncClient) -> ComponentStatus:
     """Check that the configured LLM provider is reachable and has its model.
 
-    For Ollama this calls ``GET /api/tags`` and looks for ``OLLAMA_MODEL``.
+    For Ollama this calls ``GET /api/tags`` and looks for ``OLLAMA_MODEL``. Hosted
+    providers are only checked for configuration, so the health check costs nothing.
 
     Args:
         settings: App settings.
@@ -61,6 +75,8 @@ async def check_llm(settings: Settings, client: httpx.AsyncClient) -> ComponentS
         The component status.
     """
     start = time.perf_counter()
+    if settings.llm_provider != "ollama":
+        return _check_hosted_llm(settings)
     base_url = settings.ollama_base_url.rstrip("/")
     try:
         response = await client.get(f"{base_url}/api/tags", timeout=5.0)

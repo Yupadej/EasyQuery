@@ -7,6 +7,8 @@ from fastapi import Depends, Request
 
 from app.core.config import Settings
 from app.db.registry import ConnectionRegistry
+from app.services.llm import LLMProvider, build_provider
+from app.services.query import RetrievalService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -27,3 +29,17 @@ def get_http_client(request: Request) -> httpx.AsyncClient:
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 RegistryDep = Annotated[ConnectionRegistry, Depends(get_registry)]
 HttpClientDep = Annotated[httpx.AsyncClient, Depends(get_http_client)]
+
+
+def get_retrieval(request: Request) -> RetrievalService:
+    """Return the app's retrieval service (caches indexes per connection)."""
+    return cast(RetrievalService, request.app.state.retrieval)
+
+
+def get_llm(settings: SettingsDep, client: HttpClientDep) -> LLMProvider:
+    """Return the LLM provider selected by ``LLM_PROVIDER``. Tests override this."""
+    return build_provider(settings, client)
+
+
+RetrievalDep = Annotated[RetrievalService, Depends(get_retrieval)]
+LLMDep = Annotated[LLMProvider, Depends(get_llm)]

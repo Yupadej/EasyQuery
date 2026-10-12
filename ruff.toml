@@ -10,6 +10,7 @@ ignore = [
     "D104",
     "D203",
     "D213",
+    "ANN401",  # Any is the honest type for database values and DBAPI objects
 ]
 
 [lint.per-file-ignores]

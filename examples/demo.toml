@@ -1,0 +1,164 @@
+# Example question and SQL pairs for the "demo" connection (the clothing store).
+#
+# Retrieval picks the few examples closest to each question and shows them to the LLM,
+# which matters most for small local models. Add pairs for questions the model gets
+# wrong. Every pair is checked against the database by the integration tests.
+#
+# Other connections get their own file: examples/<connection name>.toml
+
+[[example]]
+question = "How many Calvin Klein t-shirts were sold on March 3, 2025?"
+sql = """
+SELECT COALESCE(SUM(oi.quantity), 0) AS units_sold
+FROM order_items oi
+JOIN orders o ON o.id = oi.order_id
+JOIN product_variants v ON v.id = oi.variant_id
+JOIN products p ON p.id = v.product_id
+JOIN brands b ON b.id = p.brand_id
+JOIN categories c ON c.id = p.category_id
+WHERE b.name = 'Calvin Klein'
+  AND c.name = 'T-Shirts'
+  AND o.status <> 'cancelled'
+  AND o.order_date::date = DATE '2025-03-03'
+"""
+
+[[example]]
+question = "Which 5 brands had the highest revenue in 2025?"
+sql = """
+SELECT b.name AS brand, SUM(oi.line_total) AS revenue
+FROM order_items oi
+JOIN orders o ON o.id = oi.order_id
+JOIN product_variants v ON v.id = oi.variant_id
+JOIN products p ON p.id = v.product_id
+JOIN brands b ON b.id = p.brand_id
+WHERE o.status <> 'cancelled'
+  AND o.order_date >= DATE '2025-01-01'
+  AND o.order_date < DATE '2026-01-01'
+GROUP BY b.name
+ORDER BY revenue DESC
+LIMIT 5
+"""
+
+[[example]]
+question = "Monthly number of orders in 2024"
+sql = """
+SELECT date_trunc('month', o.order_date)::date AS month, COUNT(*) AS orders
+FROM orders o
+WHERE o.order_date >= DATE '2024-01-01'
+  AND o.order_date < DATE '2025-01-01'
+GROUP BY 1
+ORDER BY 1
+"""
+
+[[example]]
+question = "Total sales in the Footwear department last December"
+sql = """
+SELECT SUM(oi.line_total) AS sales
+FROM order_items oi
+JOIN orders o ON o.id = oi.order_id
+JOIN product_variants v ON v.id = oi.variant_id
+JOIN products p ON p.id = v.product_id
+JOIN categories sub ON sub.id = p.category_id
+JOIN categories dept ON dept.id = sub.parent_id
+WHERE dept.name = 'Footwear'
+  AND o.status <> 'cancelled'
+  AND o.order_date >= DATE '2025-12-01'
+  AND o.order_date < DATE '2026-01-01'
+"""
+
+[[example]]
+question = "Which products have an average rating below 3?"
+sql = """
+SELECT b.name AS brand, p.name AS product, ROUND(AVG(r.rating), 2) AS avg_rating,
+       COUNT(*) AS reviews
+FROM reviews r
+JOIN products p ON p.id = r.product_id
+JOIN brands b ON b.id = p.brand_id
+GROUP BY b.name, p.name
+HAVING AVG(r.rating) < 3
+ORDER BY avg_rating
+"""
+
+[[example]]
+question = "How many customers from Arizona placed an order in 2025?"
+sql = """
+SELECT COUNT(DISTINCT c.id) AS customers
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE c.state = 'AZ'
+  AND o.order_date >= DATE '2025-01-01'
+  AND o.order_date < DATE '2026-01-01'
+"""
+
+[[example]]
+question = "What share of orders came through each channel?"
+sql = """
+SELECT o.channel, COUNT(*) AS orders,
+       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percent
+FROM orders o
+GROUP BY o.channel
+ORDER BY orders DESC
+"""
+
+[[example]]
+question = "Which Nike sneakers are out of stock in size US 10?"
+sql = """
+SELECT p.name AS product, v.color, v.sku
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+JOIN brands b ON b.id = p.brand_id
+JOIN categories c ON c.id = p.category_id
+WHERE b.name = 'Nike'
+  AND c.name = 'Sneakers'
+  AND v.size = 'US 10'
+  AND v.stock_quantity = 0
+ORDER BY p.name, v.color
+"""
+
+[[example]]
+question = "Top 10 customers by total spend"
+sql = """
+SELECT c.first_name, c.last_name, c.city, SUM(o.total_amount) AS total_spent,
+       COUNT(*) AS orders
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE o.status NOT IN ('cancelled', 'returned')
+GROUP BY c.id, c.first_name, c.last_name, c.city
+ORDER BY total_spent DESC
+LIMIT 10
+"""
+
+[[example]]
+question = "What is the return rate by brand?"
+sql = """
+SELECT b.name AS brand,
+       ROUND(100.0 * COUNT(DISTINCT o.id) FILTER (WHERE o.status = 'returned')
+             / COUNT(DISTINCT o.id), 1) AS return_rate_percent
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.id
+JOIN product_variants v ON v.id = oi.variant_id
+JOIN products p ON p.id = v.product_id
+JOIN brands b ON b.id = p.brand_id
+WHERE o.status <> 'cancelled'
+GROUP BY b.name
+ORDER BY return_rate_percent DESC
+"""
+
+[[example]]
+question = "List all brands"
+sql = """
+SELECT name, country, founded_year, tier
+FROM brands
+ORDER BY name
+"""
+
+[[example]]
+question = "Average order value by loyalty tier"
+sql = """
+SELECT c.loyalty_tier, ROUND(AVG(o.total_amount), 2) AS avg_order_value, COUNT(*) AS orders
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+WHERE o.status <> 'cancelled'
+GROUP BY c.loyalty_tier
+ORDER BY avg_order_value DESC
+"""
