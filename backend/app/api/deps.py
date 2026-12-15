@@ -8,7 +8,9 @@ from fastapi import Depends, Request
 from app.core.config import Settings
 from app.db.registry import ConnectionRegistry
 from app.services.llm import LLMProvider, build_provider
+from app.services.onboarding import OnboardingService
 from app.services.query import RetrievalService
+from app.services.uploads import UploadService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -43,3 +45,23 @@ def get_llm(settings: SettingsDep, client: HttpClientDep) -> LLMProvider:
 
 RetrievalDep = Annotated[RetrievalService, Depends(get_retrieval)]
 LLMDep = Annotated[LLMProvider, Depends(get_llm)]
+
+
+def get_current_user(settings: SettingsDep) -> str:
+    """Who is asking. Single local user until logins arrive; then only this changes."""
+    return settings.local_user
+
+
+def get_onboarding(request: Request) -> OnboardingService:
+    """Return the app's onboarding service."""
+    return cast(OnboardingService, request.app.state.onboarding)
+
+
+def get_uploads(request: Request) -> UploadService:
+    """Return the app's upload service."""
+    return cast(UploadService, request.app.state.uploads)
+
+
+UserDep = Annotated[str, Depends(get_current_user)]
+OnboardingDep = Annotated[OnboardingService, Depends(get_onboarding)]
+UploadsDep = Annotated[UploadService, Depends(get_uploads)]

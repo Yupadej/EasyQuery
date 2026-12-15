@@ -91,6 +91,16 @@ class RetrievalService:
         retriever.build_index()
         return retriever
 
+    def forget(self, connection: str) -> None:
+        """Drop a connection's cached retriever and vector index (it rebuilds on next use).
+
+        Called when a connection is removed or its tables change (for example after an
+        upload).
+        """
+        self._retrievers.pop(connection, None)
+        if self._store is not None:
+            self._store.drop(connection)
+
     async def get(self, connection: str, *, refresh: bool = False) -> SchemaRetriever:
         """Return the connection's retriever, building it on first use or on refresh."""
         self._registry.entry(connection)  # raises NotFoundError for unknown names

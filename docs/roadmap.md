@@ -5,10 +5,10 @@
 | 0 | Spec (`CLAUDE.md`) | Done |
 | 1 | Scaffold, portability, demo database | Done |
 | 2 | NL to SQL: schema introspection, retrieval (fastembed + Chroma), LLM providers (Ollama, Anthropic, OpenAI-compatible), sqlglot safety, read execution | Done |
-| 3 | Onboarding: add your own databases and upload files (DuckDB), encrypted credentials | Next |
-| 4 | Frontend: React, TypeScript, Vite, Tailwind, TanStack Query | Planned |
+| 3 | Onboarding: add your own databases and upload files (DuckDB), encrypted credentials | Done |
+| 4 | Frontend: React, TypeScript, Vite, Tailwind, TanStack Query | Next |
 | 5 | Hardening, eval suite, docs polish, CI expansion | Planned |
-| 6 | Writes with admin approval | Planned |
+| 6 | Logins, writes with admin approval | Planned |
 
 ## How Phase 2 helps small local models
 

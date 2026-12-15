@@ -8,6 +8,27 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Phase 3: your own data.
+  - `POST /api/connections` adds Postgres, MySQL, MariaDB, SQLite or DuckDB databases
+    (by URL or by fields); `POST /api/connections/test` tries details without saving;
+    `POST /api/connections/{name}/test` and `DELETE /api/connections/{name}`.
+  - Every new connection is tested first, and write access is detected for Postgres and
+    MySQL: accounts that can change data are accepted with a warning.
+  - Credentials are encrypted at rest with Fernet in `data/easyquery.db`; the key comes
+    from `SECRET_KEY` or a generated `data/secret.key`. Passwords and usernames are never
+    returned. Connections saved under another key are listed with a warning and can be
+    removed.
+  - `POST /api/uploads`: CSV, TSV, Excel, Parquet and JSON become tables in a per-user
+    DuckDB database (`"connection": "uploads"`), with tidy table and column names and a
+    Latin-1 fallback for CSVs from Excel on Windows. SQLite and DuckDB files become
+    connections of their own. `GET /api/uploads`, `DELETE /api/uploads/{table}`.
+  - Read-only sessions for MySQL and MariaDB, read-only DuckDB files and `mode=ro`
+    SQLite files, in addition to the sqlglot check.
+  - Connections and uploads have an owner (a single local user until logins arrive).
+  - `task connections`, `task secret-key`; `--connection <name>` for `task ask` and
+    `task index`.
+  - Docs: new "Connecting your data" page; home page, asking questions, architecture,
+    configuration, getting started, development and roadmap updated.
 - Phase 2: natural language to SQL.
   - `POST /api/query`: question in, SQL plus result out. Statuses `ok`, `needs_approval`
     (writes are never run), `rejected` (unsafe SQL) and `error` (database error).
@@ -50,6 +71,15 @@ All notable changes to this project are documented here. The format follows
     architecture, development and roadmap.
 - Phase 0: project spec in `CLAUDE.md`. The default LLM is a local Ollama model
   (`qwen2.5-coder:3b`).
+
+### Changed
+
+- `GET /api/connections` now returns source, location (without credentials), write
+  access and description for each connection.
+- `GET /api/health/ready` checks only the built-in database and the LLM; your own
+  connections being down no longer marks the app as not ready.
+- `task reset` deletes only the demo database volume; saved connections, uploads and the
+  encryption key are kept.
 
 ### Fixed
 

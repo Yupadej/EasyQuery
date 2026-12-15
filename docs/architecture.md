@@ -10,13 +10,17 @@ flowchart LR
     SVC --> LLM["LLM provider<br/>Ollama by default"]
     SVC --> VEC["Schema index<br/>fastembed + Chroma"]
     REG --> DB[("Any SQLAlchemy database<br/>demo: Postgres 16")]
+    REG --> UP[("Uploads<br/>DuckDB per user")]
+    API --> ONB["Onboarding<br/>connections + uploads"]
+    ONB --> STORE[("Saved connections<br/>SQLite, encrypted")]
+    ONB --> REG
 ```
 
 | Layer | Folder | Responsibility |
 | --- | --- | --- |
 | API | `backend/app/api` | Routers only: validate input, call a service, return a schema. |
 | Services | `backend/app/services` | Business logic: NL to SQL, retrieval, safety, execution, health. |
-| Database | `backend/app/db` | Named connections, schema introspection, credential encryption (Phase 3). |
+| Database | `backend/app/db` | Connection registry, schema introspection, credential encryption, saved-connection store. |
 | Core | `backend/app/core` | Settings, logging with redaction, error format. |
 | Models | `backend/app/models` | Pydantic request and response schemas. |
 | Examples | `examples/` | Question and SQL pairs per connection (data, not code). |
@@ -65,6 +69,17 @@ sequenceDiagram
 | Execution | `app/services/executor.py` | Re-checks the classification, runs the read in a rolled-back transaction, converts values to JSON. |
 | Pipeline | `app/services/query.py` | Ties the steps together, with one repair attempt. |
 
+### Connections and uploads
+
+| Part | Module | What it does |
+| --- | --- | --- |
+| Registry | `app/db/registry.py` | Every queryable connection, with its source (`env`, `saved`, `uploads`) and owner. Opens engines lazily and read-only. |
+| Encryption | `app/db/crypto.py` | Fernet encryption of connection URLs; key from `SECRET_KEY` or a generated `data/secret.key`. |
+| Store | `app/db/store.py` | Saved connections in `data/easyquery.db`, URLs encrypted, one owner per row. |
+| Onboarding | `app/services/onboarding.py` | Builds URLs from user input, tests them, detects write access (Postgres, MySQL), saves and registers. File databases must live in `data/files`. |
+| Uploads | `app/services/uploads.py` | Loads CSV, TSV, Excel, Parquet and JSON into the user's DuckDB file; registers SQLite and DuckDB files as connections. Writes go through a separate connection; questions always use the read-only one. |
+| Services | `app/services/container.py` | Builds all of the above once, for the API and the CLI. |
+
 ## Safety layers
 
 Generated SQL passes several independent guards. Any one of them stops a write.
@@ -77,18 +92,21 @@ Generated SQL passes several independent guards. Any one of them stops a write.
 2. **Executor re-check.** The executor classifies the SQL again and refuses anything
    that is not `READ`, so no code path can skip step 1.
 3. **Enforced LIMIT.** At most `QUERY_ROW_LIMIT` rows come back.
-4. **Read-only sessions.** Every Postgres connection the app opens sets
-   `default_transaction_read_only=on` and `statement_timeout`; SQLite connections set
-   `query_only`. Each query runs in a transaction that is rolled back.
-5. **Read-only role.** The database account has only `SELECT` privileges, so even a
-   read-write transaction cannot change data.
+4. **Read-only sessions.** Postgres sessions set `default_transaction_read_only=on` and
+   `statement_timeout`; MySQL and MariaDB sessions start with
+   `SET SESSION TRANSACTION READ ONLY`; DuckDB files open read-only; SQLite files open
+   with `mode=ro` and `query_only`. Each query runs in a transaction that is rolled back.
+5. **Read-only account.** The demo's account has only `SELECT` privileges. For your own
+   databases, adding a connection checks the account and warns if it could change data.
 
 ## Health checks
 
 - `GET /api/health`: liveness. The process is up.
-- `GET /api/health/ready`: readiness. Checks every registered database with `SELECT 1`
-  and checks that the LLM is reachable with its model downloaded. Returns 503 with the
-  failing component if anything is down. Connection details never appear in responses.
+- `GET /api/health/ready`: readiness. Checks the built-in database with `SELECT 1` and
+  that the LLM is reachable with its model downloaded. Returns 503 with the failing
+  component if anything is down. Your own connections are not part of readiness; test
+  them with `POST /api/connections/{name}/test`. Connection details never appear in
+  responses.
 
 ## Errors
 

@@ -4,9 +4,9 @@ Ask a database questions in plain English. Easy Query turns the question into SQ
 you the SQL, runs it, and shows you the result. Reads run immediately; anything that
 would change data is blocked until an admin approves it.
 
-> **Status:** Phase 2 of 6. Ask questions in plain English through the API or the command
-> line; reads run, writes are held for approval. The web UI arrives in Phase 4. See the
-> [roadmap](docs/roadmap.md).
+> **Status:** Phase 3 of 6. Ask questions in plain English about the demo, your own
+> databases or uploaded files, through the API or the command line; reads run, writes are
+> held for approval. The web UI arrives in Phase 4. See the [roadmap](docs/roadmap.md).
 
 ## Highlights
 
@@ -16,8 +16,9 @@ would change data is blocked until an admin approves it.
   key is needed. Anthropic and OpenAI-compatible providers are optional.
 - **Retrieval for small models.** Only the relevant tables, exact column values and the
   closest example queries go into the prompt, and failed queries get one automatic fix.
-- **Works with any database.** Ships with a realistic clothing-store demo in Postgres, but
-  nothing is tied to it.
+- **Bring your own data.** Add Postgres, MySQL, MariaDB, SQLite or DuckDB databases, or
+  upload CSV, Excel, Parquet and JSON files. Passwords are encrypted at rest and never
+  returned. A realistic clothing-store demo is included.
 - **Runs the same everywhere.** Windows, macOS and Linux, on x86 and ARM.
 
 ## Quick start
@@ -46,6 +47,7 @@ reachable. The full walkthrough, including Windows commands and troubleshooting,
 | --- | --- |
 | [Getting started](docs/getting-started.md) | Install, run, verify, troubleshoot |
 | [Asking questions](docs/asking-questions.md) | CLI, API, statuses, better answers, other LLMs |
+| [Connecting your data](docs/connecting-data.md) | Add databases, upload files, credential security |
 | [Configuration](docs/configuration.md) | Every environment variable and its default |
 | [Demo database](docs/demo-database.md) | Schema, data, example questions with answers |
 | [Architecture](docs/architecture.md) | Components, request flow, safety layers |
@@ -57,7 +59,7 @@ Browse them as a site with `task docs` (<http://localhost:8001>).
 ## Tech stack
 
 FastAPI, SQLAlchemy 2, Pydantic v2 and uv on Python 3.12; sqlglot; fastembed and Chroma;
-Postgres 16; Ollama; Docker Compose, Task and GitHub Actions; MkDocs Material. The React +
+DuckDB; cryptography (Fernet); Postgres 16; Ollama; Docker Compose, Task and GitHub Actions; MkDocs Material. The React +
 Tailwind frontend arrives in Phase 4.
 
 ## Contributing

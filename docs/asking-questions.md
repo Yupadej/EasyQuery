@@ -3,6 +3,17 @@
 Easy Query turns a question in plain English into SQL, checks the SQL, runs it if it only
 reads data, and returns both the SQL and the result.
 
+Every question goes to one connection:
+
+| Connection | What it is |
+| --- | --- |
+| `demo` | The built-in clothing store. Used when you do not name a connection. |
+| `uploads` | Tables made from files you uploaded (CSV, Excel, Parquet, JSON). |
+| any saved name | A database you added, such as `sales`. |
+
+`task connections` lists the ones you can use. [Connecting your data](connecting-data.md)
+explains how to add databases and upload files.
+
 ## From the command line
 
 With `task dev` running:
@@ -32,6 +43,13 @@ units_sold
 1 row(s). Reads brands, categories, order_items, orders, product_variants and products, computes SUM.
 ```
 
+Add `--connection` to ask something other than the demo:
+
+```bash
+task ask -- --connection uploads "What is the total amount by region?"
+task ask -- --connection sales "Top 5 customers by revenue this year"
+```
+
 Add `--debug` to also print the exact prompt the model saw and its raw reply:
 
 ```bash
@@ -50,6 +68,9 @@ send:
 ```json
 {"question": "How many orders were cancelled in 2025?", "connection": "demo"}
 ```
+
+`connection` is optional and defaults to `demo`. Use `"uploads"` for your uploaded files
+or the name of a database you added.
 
 Or from a terminal:
 
@@ -97,9 +118,12 @@ Or from a terminal:
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/connections` | Connection names and dialects. Never credentials. |
+| `GET /api/connections` | Every connection you can query, with its type and location. Never credentials. |
 | `GET /api/connections/{name}/schema` | The tables, columns, comments and sample values Easy Query sees. |
 | `POST /api/connections/{name}/reindex` | Re-read the schema and examples and rebuild the index. Same as `task index`. |
+
+Adding, testing and removing databases, and uploading files, are covered in
+[Connecting your data](connecting-data.md).
 
 ## Getting better answers
 

@@ -83,13 +83,6 @@ class QueryResponse(BaseModel):
     debug: DebugInfo | None = None
 
 
-class ConnectionSummary(BaseModel):
-    """A registered database connection (never includes credentials)."""
-
-    name: str
-    dialect: str
-
-
 class ColumnSchema(BaseModel):
     """One column as Easy Query sees it."""
 

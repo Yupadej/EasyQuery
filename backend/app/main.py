@@ -12,12 +12,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import connections, health, query
+from app.api import connections, health, query, uploads
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
-from app.db.registry import build_registry
-from app.services.query import RetrievalService
+from app.services.container import build_services
 
 logger = logging.getLogger(__name__)
 
@@ -36,15 +35,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.registry = build_registry(settings)
+        services = build_services(settings)
+        app.state.registry = services.registry
+        app.state.retrieval = services.retrieval
+        app.state.onboarding = services.onboarding
+        app.state.uploads = services.uploads
         app.state.http_client = httpx.AsyncClient()
-        app.state.retrieval = RetrievalService(settings, app.state.registry)
         logger.info("Easy Query %s started (%s)", __version__, settings.app_env)
         try:
             yield
         finally:
             await app.state.http_client.aclose()
-            app.state.registry.dispose_all()
+            services.close()
 
     app = FastAPI(
         title="Easy Query API",
@@ -64,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(query.router)
     app.include_router(connections.router)
+    app.include_router(uploads.router)
     return app
 
 

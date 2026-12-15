@@ -117,6 +117,11 @@ because it downloads the embedding model (about 70 MB) once. See
 [Asking questions](asking-questions.md) for the API, the response format and tips for
 better answers.
 
+## 8. Use your own data
+
+Add your own database or upload a CSV or Excel file, then ask about it the same way. See
+[Connecting your data](connecting-data.md).
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -130,6 +135,8 @@ better answers.
 | `task ask` says the service is not running | `task ask` uses the running stack; start `task dev` first. |
 | Answers are slow | Local models on CPU take seconds per question. A GPU, or a hosted model, is much faster. |
 | Wrong answers | See [Getting better answers](asking-questions.md#getting-better-answers). |
+| Can't connect to a database on your computer | Inside Docker use `host.docker.internal` as the host, not `localhost`. |
+| "Could not decrypt a saved connection" | `SECRET_KEY` changed since the connection was saved. Remove it and add it again. |
 
 ## Without Task
 

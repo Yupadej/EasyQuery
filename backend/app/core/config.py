@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     openai_compat_api_key: SecretStr = SecretStr("")
     openai_compat_model: str = ""
 
+    # Onboarding
+    secret_key: SecretStr = SecretStr("")
+    local_user: str = Field(default="local", pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    upload_max_mb: int = Field(default=100, gt=0, le=2048)
+
     # Retrieval (RAG)
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     data_dir: Path = REPO_ROOT / "data"

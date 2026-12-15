@@ -46,6 +46,7 @@ nav:
   - Home: index.md
   - Getting started: getting-started.md
   - Asking questions: asking-questions.md
+  - Connecting your data: connecting-data.md
   - Configuration: configuration.md
   - Demo database: demo-database.md
   - Architecture: architecture.md

@@ -8,9 +8,9 @@ EasyQuery/
 │   ├── app/
 │   │   ├── api/         FastAPI routers only
 │   │   ├── core/        settings, logging, errors
-│   │   ├── db/          connection registry, introspection
+│   │   ├── db/          registry, introspection, encryption, saved connections
 │   │   ├── models/      Pydantic schemas
-│   │   ├── services/    retrieval, LLM, safety, execution, pipeline
+│   │   ├── services/    retrieval, LLM, safety, execution, onboarding, uploads
 │   │   ├── cli.py       `python -m app.cli ask ...`
 │   │   └── main.py      app factory
 │   ├── tests/
@@ -38,13 +38,15 @@ EasyQuery/
 | `task dev` | Start Postgres and the API with live reload. |
 | `task seed` | Recreate the demo database. |
 | `task test` | Run all backend tests. `task test -- -m "not integration"` for unit tests only. |
-| `task ask -- "..."` | Ask a question from the terminal. `--debug` prints the prompt. |
-| `task index` | Rebuild the retrieval index after changing the schema or examples. |
+| `task ask -- "..."` | Ask a question from the terminal. `--connection <name>` picks the database; `--debug` prints the prompt. |
+| `task index` | Rebuild the retrieval index after changing the schema or examples. Add `-- --connection <name>` for a connection other than the demo. |
+| `task connections` | List the connections you can query. |
+| `task secret-key` | Print a new `SECRET_KEY` for `.env`. |
 | `task evals` | Score NL to SQL accuracy with the configured model. |
 | `task lint` | ruff lint, ruff format check, mypy (strict). |
 | `task format` | Auto-format and auto-fix. |
 | `task docs` | Serve these docs at <http://localhost:8001>. |
-| `task down` / `task reset` | Stop containers / stop and delete the database volume. |
+| `task down` / `task reset` | Stop containers / also delete the demo database (your connections and uploads are kept). |
 
 ## Running the backend without Docker
 
@@ -84,7 +86,8 @@ alongside. Ollama stays on your machine and is reached at `host.docker.internal`
 
 Unit tests never call a real LLM: `tests/conftest.py` has a `ScriptedLLM` that replies
 with pre-written SQL, and a small SQLite "library" database that proves nothing depends
-on the demo schema. Integration tests run the pipeline against the seeded Postgres with
+on the demo schema. Each test gets its own temporary `DATA_DIR`, so saved connections,
+uploads and keys never leak between tests. Integration tests run the pipeline against the seeded Postgres with
 the scripted model. Only `task evals` uses the real model.
 
 ## Adding a dependency

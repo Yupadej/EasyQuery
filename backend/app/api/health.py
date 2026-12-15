@@ -29,8 +29,11 @@ async def readiness(
     registry: RegistryDep,
     client: HttpClientDep,
 ) -> ReadinessResponse:
-    """Check every database connection and the LLM. Returns 503 if any check fails."""
-    checks = [check_database(name, registry.engine(name)) for name in registry.names()]
+    """Check the built-in database(s) and the LLM. Returns 503 if any check fails."""
+    # Only connections the app itself depends on; a user's own database being down
+    # does not make Easy Query unready (test those with /api/connections/{name}/test).
+    names = [n for n in registry.names() if registry.entry(n).source == "env"]
+    checks = [check_database(name, registry.engine(name)) for name in names]
     checks.append(check_llm(settings, client))
     components = list(await asyncio.gather(*checks))
 

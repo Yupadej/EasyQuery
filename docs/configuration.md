@@ -59,6 +59,16 @@ default, so an empty environment works.
 | `OPENAI_COMPAT_API_KEY` | empty | Sent as a Bearer token when set. |
 | `OPENAI_COMPAT_MODEL` | empty | Required when `LLM_PROVIDER=openai_compat`. |
 
+### Your connections and uploads
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SECRET_KEY` | empty | Encrypts saved connection passwords. Empty means a key is generated in `data/secret.key`. Set it before adding connections; `task secret-key` prints one. |
+| `LOCAL_USER` | `local` | Owner of connections and uploads until logins exist. |
+| `UPLOAD_MAX_MB` | `100` | Largest file accepted by `POST /api/uploads`. |
+
+See [Connecting your data](connecting-data.md) for how the key is used and why to back it up.
+
 ### Retrieval
 
 | Variable | Default | Description |
@@ -89,5 +99,6 @@ default, so an empty environment works.
 Inside Docker Compose the backend reaches Postgres at `db:5432` and Ollama at
 `host.docker.internal:11434`. Compose sets `DEMO_DB_HOST`, `DEMO_DB_PORT` and
 `OLLAMA_BASE_URL` for the container automatically, so the same `.env` works both inside
-and outside Docker. `DATA_DIR` is a Docker volume, so the embedding model and index
-survive rebuilds.
+and outside Docker. `DATA_DIR` is a Docker volume, so the embedding model, the index,
+saved connections, uploads and the generated encryption key all survive rebuilds and
+`task reset`.

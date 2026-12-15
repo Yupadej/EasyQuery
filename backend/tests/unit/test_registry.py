@@ -40,3 +40,21 @@ def test_postgres_sessions_are_read_only_with_timeout() -> None:
 
 def test_other_dialects_get_no_postgres_options() -> None:
     assert connect_args_for("sqlite", 10) == {}
+
+
+def test_unregister_release_and_ownership() -> None:
+    registry = ConnectionRegistry()
+    url = URL.create("sqlite", database=":memory:")
+    registry.register("shared", url, statement_timeout_seconds=5)
+    registry.register("mine", url, statement_timeout_seconds=5, source="saved", owner="alice")
+    assert registry.visible_names("alice") == ["shared", "mine"]
+    assert registry.visible_names("bob") == ["shared"]
+    with pytest.raises(NotFoundError):
+        registry.entry_for("mine", "bob")
+    engine = registry.engine("mine")
+    registry.release("mine")
+    assert registry.entry("mine").engine is None
+    assert registry.engine("mine") is not engine  # reopened on demand
+    registry.unregister("mine")
+    registry.unregister("mine")  # unknown names are ignored
+    assert registry.names() == ["shared"]

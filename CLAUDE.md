@@ -21,13 +21,17 @@ database or uploaded file; the clothing store DB is only a demo.
 
 backend/app/
 api/ FastAPI routers only, no business logic
-services/ nl2sql, retrieval, safety, executor, onboarding
-db/ connection registry, introspection, crypto
+services/ query (pipeline), nl2sql, retrieval, embeddings, vectorstore, examples,
+llm, safety, executor, health, onboarding, uploads, container (wiring)
+db/ connection registry, introspection, crypto, saved-connection store
 core/ config (pydantic-settings), logging, errors
 models/ Pydantic schemas
+cli.py ask, index, connections, secret-key
 backend/tests/ unit/, integration/, evals/
 frontend/src/ components/, hooks/, api/, pages/, lib/
 seed/ mock DB schema and deterministic seed (Python, not bash)
+examples/ question and SQL pairs per connection (<name>.toml)
+data/ runtime state (gitignored; a volume under Compose): connections, uploads, key, index
 docs/ MkDocs site (see Documentation)
 
 ## Non-negotiable rules
@@ -55,6 +59,10 @@ docs/ MkDocs site (see Documentation)
 - task test backend + frontend tests
 - task lint all linters and type checks
 - task seed reseed the demo database
+- task ask -- "..." ask a question from the terminal (--connection, --debug)
+- task index rebuild the retrieval index (--connection)
+- task connections list the connections you can query
+- task secret-key print a new SECRET_KEY for .env
 - task evals run the NL to SQL accuracy suite
 - task docs serve docs locally
 

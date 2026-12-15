@@ -22,10 +22,12 @@ tasks:
       - docker compose down
 
   reset:
-    desc: Stop all containers and delete the demo database volume
-    prompt: This deletes the demo database volume. Continue?
+    desc: Stop all containers and delete the demo database (keeps your connections and uploads)
+    prompt: This deletes the demo database. Run `task seed` afterwards. Continue?
     cmds:
-      - docker compose down -v
+      - docker compose down
+      - cmd: docker volume rm easyquery_pgdata
+        ignore_error: true
 
   seed:
     desc: Recreate and fill the demo clothing-store database
@@ -56,12 +58,22 @@ tasks:
   index:
     desc: Rebuild the retrieval index after changing the schema or examples (needs task dev)
     cmds:
-      - docker compose exec backend python -m app.cli index
+      - docker compose exec backend python -m app.cli index {{.CLI_ARGS}}
 
   evals:
     desc: Score NL to SQL accuracy with the configured LLM (needs task dev and task seed)
     cmds:
       - docker compose exec -e EASYQUERY_RUN_EVALS=1 backend pytest tests/evals -s -q {{.CLI_ARGS}}
+
+  connections:
+    desc: List the connections you can query (needs task dev)
+    cmds:
+      - docker compose exec backend python -m app.cli connections
+
+  secret-key:
+    desc: Print a new SECRET_KEY to put in .env (do this before adding connections)
+    cmds:
+      - docker compose run --rm --no-deps backend python -m app.cli secret-key
 
   docs:
     desc: Serve the documentation at http://localhost:8001

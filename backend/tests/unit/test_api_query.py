@@ -52,7 +52,11 @@ def test_connections_never_expose_credentials(
 ) -> None:
     client = library_client(make_client, library_url)
     response = client.get("/api/connections")
-    assert {"name": "library", "dialect": "sqlite"} in response.json()
+    library = next(c for c in response.json() if c["name"] == "library")
+    assert library["dialect"] == "sqlite"
+    assert library["location"] == "library.db"
+    names = {c["name"] for c in response.json()}
+    assert {"demo", "uploads", "library"} <= names
     assert "change-me" not in response.text and "password" not in response.text
 
 

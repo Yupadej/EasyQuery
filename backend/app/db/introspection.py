@@ -22,23 +22,11 @@ logger = logging.getLogger(__name__)
 # Never sample values from columns that look personal or secret: sample values are sent to
 # the LLM, which may be a cloud provider.
 _SENSITIVE_NAME_PARTS = (
-    "email",
-    "phone",
-    "first_name",
-    "last_name",
-    "full_name",
-    "address",
-    "street",
-    "password",
-    "passwd",
-    "secret",
-    "token",
-    "ssn",
-    "tax_id",
-    "card",
-    "iban",
-    "birth",
-)
+    "email", "phone", "mobile", "first_name", "last_name", "full_name", "middle_name",
+    "customer_name", "contact_name", "person_name", "member_name", "employee_name",
+    "user_name", "username", "address", "street", "zip", "postcode", "password", "passwd",
+    "secret", "token", "ssn", "tax_id", "card", "iban", "birth", "salary",
+)  # fmt: skip
 
 
 def _looks_sensitive(column_name: str) -> bool:
@@ -156,6 +144,10 @@ def introspect(
     Returns:
         The schema description, with tables sorted by name.
     """
+    if engine.dialect.name == "duckdb":
+        return _introspect_duckdb(
+            engine, sample_values=sample_values, max_distinct_values=max_distinct_values
+        )
     inspector = inspect(engine)
     tables: list[TableInfo] = []
     for table_name in sorted(inspector.get_table_names(schema=schema)):
@@ -198,3 +190,65 @@ def introspect(
             )
         tables.append(TableInfo(name=table_name, columns=tuple(columns), comment=table_comment))
     return SchemaInfo(dialect=engine.dialect.name, tables=tuple(tables))
+
+
+def _introspect_duckdb(
+    engine: Engine, *, sample_values: bool, max_distinct_values: int
+) -> SchemaInfo:
+    """Read a DuckDB database through its own catalog functions.
+
+    SQLAlchemy's generic reflection does not work with DuckDB's Postgres-flavoured catalog,
+    so this reads ``duckdb_tables()``, ``duckdb_columns()`` and ``duckdb_constraints()``.
+    """
+    scope = "schema_name = current_schema() AND NOT internal"
+    with engine.connect() as conn:
+        table_rows = conn.exec_driver_sql(
+            f"SELECT table_name, comment FROM duckdb_tables() WHERE {scope} ORDER BY 1"  # noqa: S608
+        ).fetchall()
+        column_rows = conn.exec_driver_sql(
+            "SELECT table_name, column_name, data_type, is_nullable, comment "  # noqa: S608
+            f"FROM duckdb_columns() WHERE {scope} ORDER BY table_name, column_index"
+        ).fetchall()
+        constraint_rows = conn.exec_driver_sql(
+            "SELECT table_name, constraint_type, constraint_column_names, referenced_table, "
+            "referenced_column_names FROM duckdb_constraints() "
+            "WHERE schema_name = current_schema()"
+        ).fetchall()
+
+    primary: dict[str, set[str]] = {}
+    references: dict[tuple[str, str], str] = {}
+    for table_name, kind, cols, ref_table, ref_cols in constraint_rows:
+        if kind == "PRIMARY KEY":
+            primary.setdefault(table_name, set()).update(cols or [])
+        elif kind == "FOREIGN KEY" and ref_table:
+            for local, remote in zip(cols or [], ref_cols or [], strict=False):
+                references[(table_name, local)] = f"{ref_table}.{remote}"
+
+    columns_by_table: dict[str, list[ColumnInfo]] = {}
+    for table_name, name, data_type, nullable, comment in column_rows:
+        is_pk = name in primary.get(table_name, set())
+        samples: tuple[str, ...] = ()
+        type_name = str(data_type).upper()
+        if (
+            sample_values
+            and (type_name.startswith("VARCHAR") or type_name == "TEXT")
+            and not is_pk
+            and not _looks_sensitive(name)
+        ):
+            samples = _sample_values(engine, table_name, name, max_distinct_values, None)
+        columns_by_table.setdefault(table_name, []).append(
+            ColumnInfo(
+                name=name,
+                type=str(data_type).lower(),
+                nullable=bool(nullable),
+                primary_key=is_pk,
+                comment=comment or None,
+                references=references.get((table_name, name)),
+                sample_values=samples,
+            )
+        )
+    tables = tuple(
+        TableInfo(name=name, columns=tuple(columns_by_table.get(name, [])), comment=comment or None)
+        for name, comment in table_rows
+    )
+    return SchemaInfo(dialect="duckdb", tables=tables)
