@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `samples/`: `sales.csv` and `chinook.sqlite` for trying uploads by hand, with questions
+  and their correct answers in `samples/README.md`.
 - Phase 3: your own data.
   - `POST /api/connections` adds Postgres, MySQL, MariaDB, SQLite or DuckDB databases
     (by URL or by fields); `POST /api/connections/test` tries details without saving;
